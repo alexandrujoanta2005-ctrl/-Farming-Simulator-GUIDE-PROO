@@ -399,21 +399,19 @@
     styles();
 
     const isAdmin = await admin();
-    let b = $("fsAdminOpen");
+    const headerButton = $("fsAdminHeaderOpen");
+    const oldFloatingButton = $("fsAdminOpen");
 
     if (isAdmin) {
-      // Creează butonul o singură dată și doar pentru administrator
-      if (!b) {
-        b = document.createElement("button");
-        b.id = "fsAdminOpen";
-        b.className = "cta";
-        b.textContent = "🛠 Admin Panel";
-        b.onclick = openAdmin;
-        document.body.append(b);
+      // Panoul este accesibil din antet, doar pentru administrator.
+      if (headerButton) {
+        headerButton.hidden = false;
+        headerButton.onclick = openAdmin;
       }
+      oldFloatingButton?.remove();
     } else {
-      // Nu afișa panoul/butonul pentru ceilalți utilizatori
-      b?.remove();
+      if (headerButton) headerButton.hidden = true;
+      oldFloatingButton?.remove();
       $("fsAdminBox")?.remove();
     }
 

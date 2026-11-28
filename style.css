@@ -363,3 +363,16 @@ body{background-image:linear-gradient(180deg,#050906ef,#071109e8),var(--user-bac
 .settings-group h3{color:#b6ff35}
 @media(max-width:520px){.top{gap:8px;padding:10px 12px}.brand{min-width:42px}.brand div,.brand .mini,.hero-tractor{display:none}.brand .wheat{font-size:28px}.tools button{width:38px;height:40px}.top-search-input{height:44px;font-size:13px}.bottom{width:calc(100% - 24px);gap:0}.bottom button{font-size:9px}.bottom button span{font-size:20px}.fs-hero-video{min-height:190px}.background-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:700px){.fs-hero-video{border:1px solid #b6ff3530;border-radius:22px;margin-top:18px}.bottom{bottom:14px}}
+
+
+/* Buton Admin Panel în antet; ascuns implicit pentru vizitatori. */
+.admin-header-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:42px;padding:0 16px;border:1px solid #a9ef1a66;border-radius:999px;
+  background:linear-gradient(135deg,#82d915,#b7ff32);color:#101807;
+  font-weight:800;font-size:13px;white-space:nowrap;cursor:pointer;
+  box-shadow:0 0 18px #9bea2830;
+}
+.admin-header-button[hidden]{display:none!important}
+.admin-header-button:hover{filter:brightness(1.08);transform:translateY(-1px)}
+@media(max-width:520px){.admin-header-button{font-size:11px;min-height:38px;padding:0 10px}}

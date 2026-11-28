@@ -51,25 +51,8 @@
       </svg>
     </button>
 
-    <!-- MESAJE -->
-    <button data-go="messages"
-            id="messagesButton"
-            aria-label="Mesaje"
-            title="Mesaje"
-            class="message-icon">
-
-      <svg viewBox="0 0 24 24" width="23" height="23"
-           fill="none" stroke="currentColor" stroke-width="1.8"
-           stroke-linecap="round" stroke-linejoin="round">
-        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.7 8.7 0 0 1-4-.9L3 21l1.9-4.8a8.5 8.5 0 1 1 16.1-4.7Z"/>
-        <path d="M8 11h8M8 14h5"/>
-      </svg>
-
-      <span id="messagesBadge" class="messages-badge" hidden>0</span>
-    </button>
-
-    <!-- SETĂRI -->
-    <button data-go="settings" aria-label="Setări" title="Setări">⚙</button>
+    <!-- ADMIN PANEL: vizibil doar administratorului -->
+    <button id="fsAdminHeaderOpen" class="admin-header-button" type="button" hidden>🛠 Admin Panel</button>
 
   </div>
 </header>
