@@ -878,22 +878,16 @@ function openSettings() {
     event.preventDefault();
     const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const status = document.getElementById("cacheAppStatus");
     if (!isAppleMobile) {
-      alert("Deschide aplicația pe iPhone sau iPad în Safari pentru a instala Web Clip.");
+      if (status) status.textContent = "Pentru iPhone, deschide acest site în Safari. Pe iPhone, Web Clip se adaugă din Safari → Partajare → Adăugați la ecranul principal.";
       return;
     }
-    // Folosește aceeași bază publică a aplicației (GitHub Pages sau alt hosting).
-    // Fișierul .mobileconfig trebuie să fie în rădăcina proiectului publicat.
-    const profileUrl = new URL("Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig", document.baseURI).href;
-    const link = document.createElement("a");
-    link.href = profileUrl;
-    link.download = "Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig";
-    link.style.display = "none";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    const status = document.getElementById("cacheAppStatus");
-    if (status) status.textContent = "Profilul Web Clip se descarcă. Apoi deschide Configurări → Profil descărcat → Instalează. Dacă nu pornește descărcarea, folosește Safari → Partajare → Adăugați la ecranul principal.";
+    // Folosește calea exactă din folderul GitHub Pages al aplicației.
+    // Nu folosim atributul download: Safari iOS trebuie să gestioneze profilul .mobileconfig.
+    const profileUrl = "https://alexandrujoanta2005-ctrl.github.io/-Farming-Simulator-GUIDE-PROO/Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig";
+    if (status) status.textContent = "Se deschide profilul. Dacă iPhone nu afișează «Profil descărcat», folosește Safari → Partajare → Adăugați la ecranul principal pentru instalarea iconiței aplicației.";
+    window.location.assign(profileUrl);
   });
   document.getElementById("androidInstallBtn")?.addEventListener("click", async () => {
     if (window.__fsDeferredInstallPrompt) {
