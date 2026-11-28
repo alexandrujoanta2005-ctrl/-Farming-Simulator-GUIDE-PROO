@@ -1,0 +1,13 @@
+# Roadmap
+- [x] Adaugă temele din fotografiile jocului în „Cum se joacă” și butonul Calendarul recoltelor cu perioadele din fotografii; verificat ca oaspete pe telefon și calculator.
+- [x] Completează „Cum se joacă” cu ghiduri FS25 documentate; lista celor 17 ghiduri și o pagină nouă verificate fără modificarea conținutului existent.
+- [ ] Continuare admin: gestionare utilizatori, mesaje private și adăugare utilaje pentru admin secundar
+- [ ] Feedback privat: formular utilizatori și inbox doar pentru administratorul principal
+- [ ] Verificare fluxuri, permisiuni și salvarea modificărilor
+- [x] Avatar în header, meniu personal, profil și setări; opțiuni admin din rol verificat (verificat ca vizitator; testul foto/admin așteaptă conectarea în cont)
+- [x] Core app (guides, categories, messages, notifications, admin)
+- [x] 3D hero, glass UI, tilt cards
+- [x] Mandatory email/password login + register; admin role for alexandrujoanta6@gmail.com verified server-side; RLS: authenticated read, admin-only write
+- [x] Animale FS25: 11 animale (bază + DLC), filtre pe tip, favorite pe dispozitiv
+- [x] Magazin FS25: 310 utilaje reale (wiki) în 24 categorii, filtre marcă/CP/categorie/DLC/favorite
+- [ ] Categorii fără date încă: echipamente animale, generatoare/producție, construcții, diverse; prețuri neverificate
