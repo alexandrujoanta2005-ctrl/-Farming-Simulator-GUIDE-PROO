@@ -221,7 +221,8 @@ const defaults = {
   vibration: false,
   largeText: false,
   favoriteGame: "25",
-  platform: "PC"
+  platform: "PC",
+  wallpaper: ""
 };
 
 function getPrefs() {
@@ -257,6 +258,8 @@ function applyPrefs(p = getPrefs()) {
     "large-text",
     !!p.largeText
   );
+  document.body.style.setProperty("--user-wallpaper", p.wallpaper ? `url("${p.wallpaper}")` : "none");
+  document.body.classList.toggle("has-wallpaper", !!p.wallpaper);
 }
 
 function savePrefs(p) {
@@ -296,6 +299,12 @@ function openSettings() {
   });
 
   const p = getPrefs();
+  const wallpapers = [
+    "photo-1500382017468-9049fed747ef", "photo-1592982537447-7440770cbfc9", "photo-1500937386664-56d1dfef3854", "photo-1472396961693-142e6e269027", "photo-1500382017468-9049fed747ef", "photo-1500382017468-9049fed747ef", "photo-1518837695005-2083093ee35b", "photo-1470252649378-9c29740c9fa8", "photo-1500530855697-b586d89ba3ee", "photo-1500382017468-9049fed747ef",
+    "photo-1470770841072-f978cf4d019e", "photo-1500534623283-312aade485b7", "photo-1470071459604-3b5ec3a7fe05", "photo-1464822759023-fed622ff2c3b", "photo-1441974231531-c6227db76b6e", "photo-1473448912268-2022ce9509d8", "photo-1501785888041-af3ef285b470", "photo-1511497584788-876760111969", "photo-1433086966358-54859d0ed716", "photo-1448375240586-882707db888b",
+    "photo-1464226184884-fa280b87c399", "photo-1500382017468-9049fed747ef", "photo-1500382017468-9049fed747ef", "photo-1500937386664-56d1dfef3854", "photo-1464226184884-fa280b87c399", "photo-1500382017468-9049fed747ef", "photo-1472396961693-142e6e269027", "photo-1500530855697-b586d89ba3ee", "photo-1470252649378-9c29740c9fa8", "photo-1592982537447-7440770cbfc9"
+  ];
+  const wallpaperUrl = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=75`;
 
   page.innerHTML = `
     <div class="settings-page">
@@ -403,6 +412,14 @@ function openSettings() {
         `).join("")}
       </section>
 
+      <!-- GALERIE FUNDALURI -->
+      <section class="settings-group">
+        <h3>🖼️ Galerie fundaluri (30)</h3>
+        <p class="gallery-help">Alege un fundal pentru aplicație. Se salvează automat pe acest dispozitiv.</p>
+        <div class="wallpaper-grid" id="wallpaperGallery"></div>
+        <button type="button" class="settings-action" id="resetWallpaper">↩️ Fundal implicit</button>
+      </section>
+
       <!-- NOTIFICARI -->
 
       <section class="settings-group">
@@ -498,6 +515,31 @@ function openSettings() {
 
     </div>
   `;
+
+  // Galerie de 30 fundaluri
+  const wallpaperGallery = document.getElementById("wallpaperGallery");
+  wallpapers.forEach((id, index) => {
+    const url = wallpaperUrl(id);
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "wallpaper-tile" + (p.wallpaper === url ? " selected" : "");
+    tile.style.backgroundImage = `url("${url}")`;
+    tile.setAttribute("aria-label", `Fundal ${index + 1}`);
+    tile.title = `Fundal ${index + 1}`;
+    tile.innerHTML = `<span>${index + 1}</span>`;
+    tile.onclick = () => {
+      const next = { ...getPrefs(), wallpaper: url };
+      savePrefs(next);
+      wallpaperGallery.querySelectorAll(".wallpaper-tile").forEach(x => x.classList.remove("selected"));
+      tile.classList.add("selected");
+    };
+    wallpaperGallery.appendChild(tile);
+  });
+  document.getElementById("resetWallpaper").onclick = () => {
+    const next = { ...getPrefs(), wallpaper: "" };
+    savePrefs(next);
+    wallpaperGallery.querySelectorAll(".wallpaper-tile").forEach(x => x.classList.remove("selected"));
+  };
 
   // ================= INCARCARE SETARI =================
 

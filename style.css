@@ -315,3 +315,12 @@ body.large-text .quick button{font-size:16px}
 #messagesBadge[hidden] {
   display: none;
 }
+
+/* Galerie de fundaluri personalizabile */
+body.has-wallpaper{background-image:linear-gradient(180deg,rgba(3,10,5,.88),rgba(3,10,5,.94)),var(--user-wallpaper);background-size:cover;background-position:center;background-attachment:fixed}
+.wallpaper-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:12px 0}
+.wallpaper-tile{position:relative;min-height:88px;border:2px solid #34543a;border-radius:12px;background-size:cover;background-position:center;overflow:hidden}
+.wallpaper-tile span{position:absolute;right:5px;bottom:5px;background:#071008c9;color:#fff;border-radius:6px;padding:2px 6px;font-size:11px}
+.wallpaper-tile.selected{border-color:var(--lime);box-shadow:0 0 0 2px #9df21b66}
+.gallery-help{font-size:12px;color:var(--muted);margin:0}
+.bottom button[data-go="fs25"]{display:none!important}
