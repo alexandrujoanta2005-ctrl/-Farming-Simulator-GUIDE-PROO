@@ -42,7 +42,7 @@
         display:grid;place-items:center}
       #messagesButton{position:relative}
       #messagesBadge[hidden]{display:none}
-      #fsMessagesPage{max-width:850px;margin:auto;padding:18px 14px 110px}
+      .video-edit{position:absolute;right:18px;bottom:18px;z-index:5;width:58px;height:58px;border:0;border-radius:50%;background:#9df21b;color:#111;font-size:25px;box-shadow:0 5px 20px #0008;cursor:pointer}\n      .fs-hero-video{position:relative}\n      #fsMessagesPage{max-width:850px;margin:auto;padding:18px 14px 110px}
       .fs-message{background:linear-gradient(145deg,#14251a,#0b160e);
         border:1px solid #355b30;border-radius:16px;padding:16px;margin:12px 0}
       .fs-message h3{color:#9df21b;margin:0 0 8px}
@@ -70,13 +70,8 @@
       <p>Administrator: Alex · Farming Simulator GUIDE PRO</p>
 
       <h3>🎬 Videoclip principal FS25</h3>
-      <p>Adaugă un link YouTube sau încarcă un videoclip MP4/WebM. Va fi afișat tuturor vizitatorilor.</p>
-      <input id="heroVideoUrl" type="url" placeholder="Link YouTube (ex. https://youtu.be/...)">
-      <label>SAU încarcă din galerie</label>
-      <input id="heroVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
-      <button class="primary" id="heroVideoSave">💾 Publică videoclipul</button>
-      <button id="heroVideoRemove">✖ Elimină videoclipul</button>
-      <p id="heroVideoStatus"></p>
+      <p>Configurează videoclipul comun tuturor vizitatorilor.</p>
+      <button class="primary" id="heroVideoConfigure">✏️ Video fundal</button>
       <hr>
 
       <h3>📢 Publică mesaj</h3>
@@ -136,11 +131,12 @@
     return data;
   }
 
-  async function saveHeroVideo() {
+  async function saveHeroVideo(config = {}) {
     if(!await admin())return;
-    const status=$("heroVideoStatus"); status.textContent="Se publică...";
-    let videoUrl=$("heroVideoUrl").value.trim();
-    const file=$("heroVideoFile").files?.[0];
+    const status=$("heroVideoStatus") || $("videoModalStatus");
+    if(status) status.textContent="Se publică...";
+    let videoUrl=config.url || $("heroVideoUrl")?.value.trim() || "";
+    const file=config.file || $("heroVideoFile")?.files?.[0];
     let videoType="youtube";
     if(file){
       if(!["video/mp4","video/webm","video/quicktime"].includes(file.type)) return status.textContent="Alege MP4, WebM sau MOV.";
@@ -150,15 +146,90 @@
       if(up.error)return status.textContent="Eroare upload: "+up.error.message;
       videoUrl=sb.storage.from("fs-admin-videos").getPublicUrl(path).data.publicUrl;
       videoType="file";
-    } else if(!youtubeId(videoUrl)) return status.textContent="Introdu un link YouTube valid sau încarcă un videoclip.";
-    const payload={category:"info",slug:"hero-video",title:"Videoclip principal FS25",body:videoUrl,image_url:null,source_url:videoType,updated_at:new Date().toISOString()};
+    } else if(!videoUrl.startsWith("http") || (videoType==="youtube" && !youtubeId(videoUrl))) {
+      // Direct MP4 links are also accepted.
+      if(!/\.(mp4|webm|mov)(\?|$)/i.test(videoUrl)) return status.textContent="Introdu un link YouTube valid sau încarcă un videoclip.";
+      videoType="file";
+    }
+    const settings={autoplay:config.autoplay!==false,loop:config.loop!==false,muted:!!config.muted};
+    const payload={category:"info",slug:"hero-video",title:"Videoclip principal FS25",body:videoUrl,image_url:JSON.stringify(settings),source_url:videoType,updated_at:new Date().toISOString()};
     let row; try{row=await getHeroVideoRow();}catch(e){return status.textContent="Eroare: "+e.message;}
     const result=row?await sb.from(CONTENT).update(payload).eq("id",row.id):await sb.from(CONTENT).insert(payload);
     if(result.error)return status.textContent="Eroare: "+result.error.message;
-    status.textContent="✅ Videoclip publicat pentru toți utilizatorii.";
+    if(status)status.textContent="✅ Videoclip publicat pentru toți utilizatorii.";
     await renderHeroVideo();
+    $("videoConfigModal")?.remove();
   }
 
+  function openVideoConfig(){
+    if(!window.fsIsAdmin)return;
+    getHeroVideoRow().then(row=>{
+      let settings={autoplay:true,loop:true,muted:false};
+      try{settings={...settings,...JSON.parse(row?.image_url||"{}")};}catch{}
+      const oldUrl=row?.body||"";
+      const modal=document.createElement("div");
+      modal.id="videoConfigModal";
+      modal.innerHTML=`
+      <div class="vcm-backdrop"></div><section class="vcm-panel" role="dialog" aria-modal="true">
+        <header><h2>✏️ Video fundal</h2><button type="button" class="vcm-close" aria-label="Închide">×</button></header>
+        <div class="vcm-card"><h3>🎬 Video fundal</h3>
+          <div class="vcm-preview" id="vcmPreview"><div class="vcm-thumb">🎬<br><b>Previzualizare video</b></div></div>
+          <div class="vcm-actions"><label class="vcm-upload">📹 Încarcă MP4<input id="vcmFile" type="file" accept="video/mp4,video/webm,video/quicktime"></label>
+          <button type="button" id="vcmRemove">Șterge video (revino la fundal normal)</button></div>
+          <input id="vcmUrl" type="url" placeholder="Link YouTube" value="${esc(oldUrl)}">
+          <div class="vcm-options">
+            <label><input id="vcmAuto" type="checkbox" ${settings.autoplay?"checked":""}> Redare automată</label>
+            <label><input id="vcmLoop" type="checkbox" ${settings.loop?"checked":""}> În buclă (loop)</label>
+            <label><input id="vcmMuted" type="checkbox" ${settings.muted?"checked":""}> Fără sunet</label>
+          </div><p id="videoModalStatus"></p>
+        </div><footer><button class="vcm-save" id="vcmSave">Salvează</button><button class="vcm-cancel">Anulează</button></footer>
+      </section>`;
+      const css=document.createElement("style");
+      css.textContent=`
+      #videoConfigModal{position:fixed;inset:0;z-index:10020;color:#f4f7f2;font-family:inherit}
+      #videoConfigModal .vcm-backdrop{position:absolute;inset:0;background:#000c}
+      #videoConfigModal .vcm-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(700px,96vw);max-height:92dvh;overflow:auto;background:#030904;border:1px solid #24452b;padding:24px 28px;border-radius:4px;box-shadow:0 20px 70px #000}
+      #videoConfigModal header,#videoConfigModal footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+      #videoConfigModal h2{font-size:24px;font-weight:600;margin:8px 0 24px}#videoConfigModal h3{margin:0 0 18px;font-size:20px}
+      #videoConfigModal button,#videoConfigModal .vcm-upload{border:1px solid #24452b;border-radius:30px;background:#08170e;color:#eef6eb;padding:14px 18px;font-weight:600;cursor:pointer}
+      #videoConfigModal .vcm-close{background:transparent;border:0;font-size:28px;padding:4px}
+      #videoConfigModal .vcm-card{border:1px solid #24452b;border-radius:24px;padding:20px}
+      #videoConfigModal .vcm-preview{height:clamp(170px,42vw,330px);overflow:hidden;border-radius:22px;background:#101b12;margin-bottom:18px}
+      #videoConfigModal .vcm-preview iframe,#videoConfigModal .vcm-preview video{width:100%;height:100%;border:0;object-fit:cover}
+      #videoConfigModal .vcm-thumb{height:100%;display:grid;place-content:center;text-align:center;font-size:38px;color:#9df21b}
+      #videoConfigModal .vcm-actions{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+      #videoConfigModal .vcm-upload input{display:none}
+      #videoConfigModal #vcmUrl{width:100%;box-sizing:border-box;padding:14px 18px;border:1px solid #24452b;border-radius:18px;background:#07130b;color:white;font-size:16px;margin:4px 0 16px}
+      #videoConfigModal .vcm-options{display:flex;gap:18px;flex-wrap:wrap}
+      #videoConfigModal .vcm-options label{display:flex;align-items:center;gap:8px}
+      #videoConfigModal input[type=checkbox]{width:22px;height:22px;accent-color:#9df21b}
+      #videoConfigModal footer{justify-content:flex-start;margin-top:18px}
+      #videoConfigModal .vcm-save{background:#9df21b;color:#071006;border:0}
+      @media(max-width:520px){#videoConfigModal .vcm-panel{padding:18px 14px;width:100vw;max-height:94dvh;border-radius:0}#videoConfigModal .vcm-card{padding:14px}#videoConfigModal .vcm-actions>*{flex:1;text-align:center;font-size:13px}}
+      `;
+      modal.append(css);document.body.append(modal);
+      const preview=modal.querySelector("#vcmPreview");
+      const showPreview=url=>{
+        const id=youtubeId(url||"");
+        if(id)preview.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=0&mute=1&playsinline=1" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+        else if(/\.(mp4|webm|mov)(\?|$)/i.test(url||""))preview.innerHTML=`<video src="${esc(url)}" controls muted playsinline></video>`;
+        else preview.innerHTML='<div class="vcm-thumb">🎬<br><b>Previzualizare video</b></div>';
+      };
+      showPreview(oldUrl);
+      modal.querySelector("#vcmUrl").addEventListener("input",e=>showPreview(e.target.value));
+      modal.querySelector(".vcm-close").onclick=()=>modal.remove();
+      modal.querySelector(".vcm-cancel").onclick=()=>modal.remove();
+      modal.querySelector(".vcm-backdrop").onclick=()=>modal.remove();
+      modal.querySelector("#vcmRemove").onclick=async()=>{if(confirm("Ștergi videoclipul pentru toți utilizatorii?")){await removeHeroVideo();modal.remove();}};
+      modal.querySelector("#vcmSave").onclick=()=>saveHeroVideo({
+        url:modal.querySelector("#vcmUrl").value.trim(),
+        file:modal.querySelector("#vcmFile").files?.[0],
+        autoplay:modal.querySelector("#vcmAuto").checked,
+        loop:modal.querySelector("#vcmLoop").checked,
+        muted:modal.querySelector("#vcmMuted").checked
+      });
+    });
+  }
   async function removeHeroVideo(){
     if(!await admin()||!confirm("Elimini videoclipul pentru toți utilizatorii?"))return;
     const row=await getHeroVideoRow();
@@ -168,12 +239,15 @@
 
   async function renderHeroVideo(){
     const area=$("fsHeroVideo"); if(!area)return;
-    const {data,error}=await sb.from(CONTENT).select("title,body,source_url").eq("slug","hero-video").maybeSingle();
+    const {data,error}=await sb.from(CONTENT).select("title,body,source_url,image_url").eq("slug","hero-video").maybeSingle();
     if(error||!data?.body){area.innerHTML='<div class="video-placeholder"><span>🎬</span><b>Videoclipuri Farming Simulator</b><small>Adaugă un videoclip din panoul Admin</small></div>';return;}
+    let settings={autoplay:true,loop:true,muted:false};try{settings={...settings,...JSON.parse(data.image_url||"{}")};}catch{}
+    const isYoutube=!!youtubeId(data.body);
     const id=youtubeId(data.body);
-    if(id){area.innerHTML=`<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=0&playsinline=1&rel=0" title="Farming Simulator video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button class="video-sound" type="button" aria-label="Activează sau oprește sunetul">🔊 Sunet / Mut</button></div>`;
-      const iframe=area.querySelector("iframe"); area.querySelector(".video-sound").onclick=()=>{const src=iframe.src;iframe.src=src.includes("mute=1")?src.replace("mute=1","mute=0"):src.replace("mute=0","mute=1");};
-    } else {area.innerHTML=`<div class="video-frame"><video src="${esc(data.body)}" autoplay muted playsinline loop controls></video><button class="video-sound" type="button">🔊 Activează sunetul</button></div>`;const v=area.querySelector("video");area.querySelector(".video-sound").onclick=()=>{v.muted=!v.muted;area.querySelector(".video-sound").textContent=v.muted?"🔊 Activează sunetul":"🔇 Mut";};}
+    if(isYoutube){area.innerHTML=`<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=${settings.autoplay?1:0}&mute=${settings.muted?1:0}&loop=${settings.loop?1:0}&playlist=${encodeURIComponent(id)}&playsinline=1&rel=0" title="Farming Simulator video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button class="video-sound" type="button" aria-label="Activează sau oprește sunetul">${settings.muted?"🔊 Activează sunetul":"🔇 Mut"}</button></div>`;
+      const iframe=area.querySelector("iframe");area.querySelector(".video-sound").onclick=()=>{const u=new URL(iframe.src);u.searchParams.set("mute",u.searchParams.get("mute")==="1"?"0":"1");iframe.src=u.toString();area.querySelector(".video-sound").textContent=u.searchParams.get("mute")==="1"?"🔊 Activează sunetul":"🔇 Mut";};
+    } else {area.innerHTML=`<div class="video-frame"><video src="${esc(data.body)}" ${settings.autoplay?"autoplay":""} ${settings.muted?"muted":""} ${settings.loop?"loop":""} playsinline controls></video><button class="video-sound" type="button">${settings.muted?"🔊 Activează sunetul":"🔇 Mut"}</button></div>`;const v=area.querySelector("video");area.querySelector(".video-sound").onclick=()=>{v.muted=!v.muted;area.querySelector(".video-sound").textContent=v.muted?"🔊 Activează sunetul":"🔇 Mut";};}
+    if(window.fsIsAdmin&&!area.querySelector(".video-edit")){const b=document.createElement("button");b.className="video-edit";b.type="button";b.textContent="✏️";b.setAttribute("aria-label","Editează video fundal");b.onclick=openVideoConfig;area.append(b);}
   }
 
   async function sendMessage() {
