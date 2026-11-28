@@ -69,6 +69,16 @@
       </header>
       <p>Administrator: Alex · Farming Simulator GUIDE PRO</p>
 
+      <h3>🎬 Videoclip principal FS25</h3>
+      <p>Adaugă un link YouTube sau încarcă un videoclip MP4/WebM. Va fi afișat tuturor vizitatorilor.</p>
+      <input id="heroVideoUrl" type="url" placeholder="Link YouTube (ex. https://youtu.be/...)">
+      <label>SAU încarcă din galerie</label>
+      <input id="heroVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime">
+      <button class="primary" id="heroVideoSave">💾 Publică videoclipul</button>
+      <button id="heroVideoRemove">✖ Elimină videoclipul</button>
+      <p id="heroVideoStatus"></p>
+      <hr>
+
       <h3>📢 Publică mesaj</h3>
       <input id="msgTitle" placeholder="Titlu anunț">
       <textarea id="msgBody" rows="4" placeholder="Scrie mesajul pentru comunitate..."></textarea>
@@ -103,10 +113,67 @@
 
     $("apClose").onclick = () => box.remove();
     $("msgSend").onclick = sendMessage;
+    $("heroVideoSave").onclick = saveHeroVideo;
+    $("heroVideoRemove").onclick = removeHeroVideo;
     $("cReset").onclick = resetContent;
     $("contentForm").onsubmit = saveContent;
     await loadMessagesAdmin();
     await loadContent();
+  }
+
+  function youtubeId(url) {
+    try {
+      const u = new URL(url);
+      if (u.hostname.includes("youtu.be")) return u.pathname.slice(1).split("/")[0];
+      if (u.hostname.includes("youtube.com")) return u.searchParams.get("v") || u.pathname.split("/embed/")[1]?.split("/")[0] || "";
+    } catch {}
+    return "";
+  }
+
+  async function getHeroVideoRow() {
+    const {data,error}=await sb.from(CONTENT).select("*").eq("slug","hero-video").maybeSingle();
+    if(error) throw error;
+    return data;
+  }
+
+  async function saveHeroVideo() {
+    if(!await admin())return;
+    const status=$("heroVideoStatus"); status.textContent="Se publică...";
+    let videoUrl=$("heroVideoUrl").value.trim();
+    const file=$("heroVideoFile").files?.[0];
+    let videoType="youtube";
+    if(file){
+      if(!["video/mp4","video/webm","video/quicktime"].includes(file.type)) return status.textContent="Alege MP4, WebM sau MOV.";
+      if(file.size>50*1024*1024) return status.textContent="Videoclipul trebuie să aibă maximum 50 MB.";
+      const path=`hero/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g,"_")}`;
+      const up=await sb.storage.from("fs-admin-videos").upload(path,file,{upsert:true,contentType:file.type});
+      if(up.error)return status.textContent="Eroare upload: "+up.error.message;
+      videoUrl=sb.storage.from("fs-admin-videos").getPublicUrl(path).data.publicUrl;
+      videoType="file";
+    } else if(!youtubeId(videoUrl)) return status.textContent="Introdu un link YouTube valid sau încarcă un videoclip.";
+    const payload={category:"info",slug:"hero-video",title:"Videoclip principal FS25",body:videoUrl,image_url:null,source_url:videoType,updated_at:new Date().toISOString()};
+    let row; try{row=await getHeroVideoRow();}catch(e){return status.textContent="Eroare: "+e.message;}
+    const result=row?await sb.from(CONTENT).update(payload).eq("id",row.id):await sb.from(CONTENT).insert(payload);
+    if(result.error)return status.textContent="Eroare: "+result.error.message;
+    status.textContent="✅ Videoclip publicat pentru toți utilizatorii.";
+    await renderHeroVideo();
+  }
+
+  async function removeHeroVideo(){
+    if(!await admin()||!confirm("Elimini videoclipul pentru toți utilizatorii?"))return;
+    const row=await getHeroVideoRow();
+    if(row){const {error}=await sb.from(CONTENT).delete().eq("id",row.id);if(error)return $("heroVideoStatus").textContent=error.message;}
+    $("heroVideoStatus").textContent="Videoclip eliminat."; await renderHeroVideo();
+  }
+
+  async function renderHeroVideo(){
+    const area=$("fsHeroVideo"); if(!area)return;
+    const {data,error}=await sb.from(CONTENT).select("title,body,source_url").eq("slug","hero-video").maybeSingle();
+    if(error||!data?.body){area.innerHTML='<div class="video-placeholder"><span>🎬</span><b>Videoclipuri Farming Simulator</b><small>Adaugă un videoclip din panoul Admin</small></div>';return;}
+    const id=youtubeId(data.body);
+    if(id){area.innerHTML=`<div class="video-frame"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=0&playsinline=1&rel=0" title="Farming Simulator video" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe><button class="video-sound" type="button" aria-label="Activează sau oprește sunetul">🔊 Sunet / Mut</button></div>`;
+      const iframe=area.querySelector("iframe"); area.querySelector(".video-sound").onclick=()=>{const src=iframe.src;iframe.src=src.includes("mute=1")?src.replace("mute=1","mute=0"):src.replace("mute=0","mute=1");};
+    } else {area.innerHTML=`<div class="video-frame"><video src="${esc(data.body)}" autoplay muted playsinline loop controls></video><button class="video-sound" type="button">🔊 Activează sunetul</button></div>`;const v=area.querySelector("video");area.querySelector(".video-sound").onclick=()=>{v.muted=!v.muted;area.querySelector(".video-sound").textContent=v.muted?"🔊 Activează sunetul":"🔇 Mut";};}
   }
 
   async function sendMessage() {
@@ -248,6 +315,7 @@
     if(badge){badge.textContent=unread;badge.hidden=!unread;}
   }
 
+  document.addEventListener("fs-open-messages",renderMessages);
   document.addEventListener("click",e=>{
     const go=e.target.closest("[data-go]")?.dataset.go;
     if(go==="messages")renderMessages();
@@ -276,6 +344,7 @@
     }
 
     await renderContent();
+    await renderHeroVideo();
 
     const { data } = await sb
       .from(MSG)

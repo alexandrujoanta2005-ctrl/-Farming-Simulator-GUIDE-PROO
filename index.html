@@ -37,6 +37,8 @@
 
   <div class="hero-tractor" aria-hidden="true">🚜</div>
 
+  <div class="top-search"><input class="top-search-input" type="search" placeholder="Caută utilaje, ghiduri..." aria-label="Caută în aplicație" onkeydown="if(event.key==='Enter'){go('machines')}"></div>
+
   <div class="tools">
 
     <!-- NOTIFICĂRI -->
@@ -75,7 +77,7 @@
 <!-- NAVIGARE RAPIDĂ -->
 <nav class="quick" aria-label="Navigare rapidă">
   <button class="active" data-go="home">⌂ Acasă</button>
-  <button data-go="all">▱ Toate Farmingurile</button>
+  <button data-go="all">▱ Jocuri</button>
   <button data-go="fs25">🎮 FS25</button>
   <button data-go="machines">🚜 Utilaje</button>
   <button data-go="crops">🌿 Culturi</button>
@@ -85,6 +87,11 @@
 
 <!-- PAGINA PRINCIPALĂ -->
 <main id="home">
+
+  <!-- VIDEO FS25 publicat de administrator -->
+  <section class="fs-hero-video" id="fsHeroVideo" aria-label="Videoclip Farming Simulator">
+    <div class="video-placeholder"><span>🎬</span><b>Videoclipuri Farming Simulator</b><small>Videoclipul comunității va apărea aici</small></div>
+  </section>
 
   <!-- HERO FS25 -->
   <section class="hero">
@@ -245,35 +252,12 @@
 
 <!-- NAVIGARE JOS -->
 <nav class="bottom" aria-label="Navigare principală">
-
-  <button data-go="home">
-    <span>⌂</span>Acasă
-  </button>
-
-  <button data-go="all">
-    <span>▱</span>Toate
-  </button>
-
-  <button data-go="machines">
-    <span>🚜</span>Utilaje
-  </button>
-
-  <button data-go="crops">
-    <span>🌿</span>Culturi
-  </button>
-
-  <button data-go="animals">
-    <span>🐄</span>Animale
-  </button>
-
-  <button data-go="guides">
-    <span>▤</span>Ghiduri
-  </button>
-
-  <button data-go="settings">
-    <span>⚙</span>Setări
-  </button>
-
+  <button data-go="home"><span>⌂</span>Acasă</button>
+  <button data-go="machines"><span>🚜</span>Utilaje</button>
+  <button data-go="search"><span>⌕</span>Caută</button>
+  <button data-go="messages"><span>▢</span>Mesaje</button>
+  <button data-go="guides"><span>▤</span>Cum se joacă</button>
+  <button data-go="settings"><span>⚙</span>Setări</button>
 </nav>
 
 <!-- SCRIPTURI -->

@@ -165,6 +165,14 @@ const pages = {
 let previousPage = "home";
 
 function go(id) {
+  if (id === "search") {
+    document.querySelectorAll(".bottom [data-go]").forEach(b=>b.classList.toggle("active",b.dataset.go==="search"));
+    const field = document.querySelector(".top-search-input");
+    if (field) { field.focus(); window.scrollTo({top:0,behavior:"smooth"}); }
+    else go("machines");
+    return;
+  }
+  if (id === "messages") { document.dispatchEvent(new CustomEvent("fs-open-messages")); return; }
   if (id === "settings") {
     openSettings();
     return;
@@ -257,6 +265,8 @@ function applyPrefs(p = getPrefs()) {
     "large-text",
     !!p.largeText
   );
+  if (p.customBackground) document.documentElement.style.setProperty("--user-background", `url("${p.customBackground}")`);
+  else document.documentElement.style.removeProperty("--user-background");
 }
 
 function savePrefs(p) {
@@ -401,6 +411,19 @@ function openSettings() {
             <input id="${id}" type="checkbox">
           </div>
         `).join("")}
+      </section>
+
+      <!-- FUNDALURI -->
+      <section class="settings-group">
+        <h3>🖼️ Fundaluri</h3>
+        <p style="color:#9aa99e">Alege unul dintre cele 20 de fundaluri sau încarcă o fotografie din galerie. Alegerea se aplică pe dispozitivul tău.</p>
+        <div class="background-grid" id="backgroundChoices"></div>
+        <div class="setting-row">
+          <div><strong>📷 Încarcă din galerie</strong><small>Imagine JPG, PNG sau WebP</small></div>
+          <button type="button" id="uploadBackgroundBtn">Alege poza</button>
+          <input type="file" id="backgroundUpload" accept="image/*" hidden>
+        </div>
+        <button type="button" id="clearBackground">↩️ Fundal implicit</button>
       </section>
 
       <!-- NOTIFICARI -->
@@ -714,6 +737,24 @@ function openSettings() {
     });
   }
 
+  // ================= FUNDALURI PERSONALIZATE =================
+  const bgChoices = document.getElementById("backgroundChoices");
+  const bgFiles = [
+    "photo-1500382017468-9049fed747ef","photo-1500937386664-56d1dfef3854","photo-1472396961693-142e6e269027","photo-1499529112087-3cb3b73d4af5" ,
+    "photo-1592982537447-7440770cbfc9","photo-1500382017468-9049fed747ef","photo-1470071459604-3b5ec3a7fe05","photo-1511497584788-876760111969",
+    "photo-1441974231531-c6227db76b6e","photo-1500530855697-b586d89ba3ee","photo-1470252649378-9c29740c9fa8","photo-1464822759023-fed622ff2c3b",
+    "photo-1500534623283-312aade485b7","photo-1470770841072-f978cf4d019e","photo-1501785888041-af3ef285b470","photo-1518837695005-2083093ee35b",
+    "photo-1500534314209-a25ddb2bd429","photo-1469474968028-56623f02e42e","photo-1519681393784-d120267933ba","photo-1473448912268-2022ce9509d8"
+  ];
+  const bgUrls = bgFiles.map(id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=700&q=75`);
+  if (bgChoices) {
+    bgChoices.innerHTML = bgUrls.map((url,i)=>`<button type="button" class="background-choice ${p.customBackground===url?'selected':''}" data-bg="${url}" style="background-image:url('${url}')" aria-label="Fundal ${i+1}"><span>${i+1}</span></button>`).join("");
+    bgChoices.querySelectorAll("[data-bg]").forEach(btn=>btn.onclick=()=>{p.customBackground=btn.dataset.bg;document.documentElement.style.setProperty("--user-background",`url("${p.customBackground}")`);bgChoices.querySelectorAll(".background-choice").forEach(x=>x.classList.toggle("selected",x===btn));});
+  }
+  document.getElementById("uploadBackgroundBtn").onclick=()=>document.getElementById("backgroundUpload").click();
+  document.getElementById("backgroundUpload").onchange=e=>{const f=e.target.files?.[0];if(!f)return;if(!f.type.startsWith("image/"))return alert("Alege o imagine.");if(f.size>5*1024*1024)return alert("Imaginea trebuie să aibă maximum 5 MB.");const r=new FileReader();r.onload=()=>{const img=new Image();img.onload=()=>{const scale=Math.min(1,1400/Math.max(img.width,img.height));const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);p.customBackground=canvas.toDataURL("image/jpeg",0.72);document.documentElement.style.setProperty("--user-background",`url("${p.customBackground}")`);};img.src=r.result;};r.readAsDataURL(f);};
+  document.getElementById("clearBackground").onclick=()=>{p.customBackground="";document.documentElement.style.removeProperty("--user-background");bgChoices?.querySelectorAll(".background-choice").forEach(x=>x.classList.remove("selected"));};
+
   // ================= SALVARE SETARI =================
 
   document.getElementById("saveSettings").onclick = () => {
@@ -742,7 +783,8 @@ function openSettings() {
         document.getElementById("favoriteGame").value,
 
       platform:
-        document.getElementById("platform").value
+        document.getElementById("platform").value,
+      customBackground: p.customBackground || ""
     };
 
     savePrefs(next);
