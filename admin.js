@@ -54,7 +54,7 @@
   }
 
   async function openAdmin() {
-    if (!await admin()) return alert("Acces doar pentru Alex.");
+    if (!await admin()) return alert("Acces doar pentru administrator.");
     let box = $("fsAdminBox");
     if (!box) {
       box = document.createElement("div");
@@ -350,6 +350,8 @@
     });
   }
 
+  window.fsOpenAdminPanel = openAdmin;
+
   async function renderContent(){
     const {data,error}=await sb.from(CONTENT).select("*").order("created_at",{ascending:false});
     if(error)return;
@@ -399,21 +401,9 @@
     styles();
 
     const isAdmin = await admin();
-    const headerButton = $("fsAdminHeaderOpen");
     const oldFloatingButton = $("fsAdminOpen");
-
-    if (isAdmin) {
-      // Panoul este accesibil din antet, doar pentru administrator.
-      if (headerButton) {
-        headerButton.hidden = false;
-        headerButton.onclick = openAdmin;
-      }
-      oldFloatingButton?.remove();
-    } else {
-      if (headerButton) headerButton.hidden = true;
-      oldFloatingButton?.remove();
-      $("fsAdminBox")?.remove();
-    }
+    oldFloatingButton?.remove();
+    if (!isAdmin) $("fsAdminBox")?.remove();
 
     await renderContent();
     await renderHeroVideo();

@@ -29,23 +29,37 @@
   let register = false;
 
   function showAdmin(user) {
-    const isAdmin =
-      user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-
+    const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
     window.fsIsAdmin = isAdmin;
-
     document.body.classList.toggle('fs-is-admin', isAdmin);
-
-    const adminButton =
-      $('adminPanelButton') || $('adminBtn') || $('openAdminPanel');
-
-    if (adminButton) {
-      adminButton.style.display = isAdmin ? '' : 'none';
-    }
-
+    const adminAction = $('profileAdminAction');
+    if (adminAction) adminAction.hidden = !isAdmin;
+    updateHeaderProfile(user);
     window.dispatchEvent(new CustomEvent('fs-admin-status', {
       detail: { isAdmin, email: user?.email || null }
     }));
+  }
+
+  function updateHeaderProfile(user) {
+    const metadata = user?.user_metadata || {};
+    const name = metadata.full_name || metadata.name || user?.email || 'Contul meu';
+    const email = user?.email || 'Conectează-te pentru cont';
+    const photo = localStorage.getItem('fs-guide-pro-custom-profile-photo') || metadata.avatar_url || metadata.picture || '';
+    const headerAvatar = $('headerProfileAvatar');
+    const menuAvatar = $('dropdownProfileAvatar');
+    const nameEl = $('dropdownProfileName');
+    const emailEl = $('dropdownProfileEmail');
+    [headerAvatar, menuAvatar].forEach(el => {
+      if (!el) return;
+      el.innerHTML = '';
+      if (photo) {
+        const img = document.createElement('img');
+        img.src = photo; img.alt = 'Poza profil';
+        el.appendChild(img);
+      } else el.textContent = '👤';
+    });
+    if (nameEl) nameEl.textContent = name;
+    if (emailEl) emailEl.textContent = email;
   }
 
   async function setLoggedIn(session) {
@@ -180,6 +194,41 @@
 
     return row?.prefs || null;
   };
+
+  const profileToggle = $('profileMenuToggle');
+  const profileDropdown = $('profileDropdown');
+  profileToggle?.addEventListener('click', () => {
+    const opening = profileDropdown?.hidden;
+    if (profileDropdown) profileDropdown.hidden = !opening;
+    profileToggle.setAttribute('aria-expanded', String(!!opening));
+  });
+  document.addEventListener('click', event => {
+    if (!event.target.closest('.profile-menu-wrap')) {
+      if (profileDropdown) profileDropdown.hidden = true;
+      profileToggle?.setAttribute('aria-expanded', 'false');
+    }
+  });
+  $('profileAdminAction')?.addEventListener('click', () => {
+    if (window.fsIsAdmin && typeof window.fsOpenAdminPanel === 'function') {
+      profileDropdown.hidden = true;
+      profileToggle?.setAttribute('aria-expanded', 'false');
+      window.fsOpenAdminPanel();
+    }
+  });
+  $('profileSignOut')?.addEventListener('click', async () => {
+    const { error } = await client.auth.signOut();
+    if (error) status.textContent = error.message;
+    if (profileDropdown) profileDropdown.hidden = true;
+  });
+  document.querySelectorAll('[data-profile-action]').forEach(button => {
+    button.addEventListener('click', () => {
+      profileDropdown.hidden = true;
+      profileToggle?.setAttribute('aria-expanded', 'false');
+      const action = button.dataset.profileAction;
+      if (action === 'settings') window.go?.('settings');
+      else window.go?.('settings');
+    });
+  });
 
   window.fsSupabase = client;
 })();

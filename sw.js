@@ -1,5 +1,5 @@
 
-const CACHE = "fs-guide-pro-v7";
+const CACHE = "fs-guide-pro-v9";
 
 const FILES = [
   "./",
@@ -8,7 +8,9 @@ const FILES = [
   "./app.js",
   "./translations.js",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./icon-192.png",
+  "./icon-512.png"
 ];
 
 self.addEventListener("install", event => {

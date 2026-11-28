@@ -1,3 +1,6 @@
+window.addEventListener("beforeinstallprompt", event => { event.preventDefault(); window.__fsDeferredInstallPrompt = event; });
+window.addEventListener("appinstalled", () => { window.__fsDeferredInstallPrompt = null; });
+
 // FIX: dezactiveaza cache-ul vechi PWA
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", async () => {
@@ -426,26 +429,42 @@ function openSettings() {
         <button type="button" id="clearBackground">↩️ Fundal implicit</button>
       </section>
 
-      <!-- NOTIFICARI -->
-
-      <section class="settings-group">
-        <h3>🔔 Notificări și instalare</h3>
-
+      <!-- NOTIFICARI SI INSTALARE -->
+      <section class="settings-group install-hub">
+        <h3>📲 Descarcă / Instalează aplicația</h3>
+        <p class="install-intro">Alege dispozitivul. GUIDE PRO se poate instala ca aplicație web (PWA), cu pictogramă pe ecran și mod independent de browser.</p>
+        <div class="install-device-grid">
+          <article class="install-device-card">
+            <div class="install-device-icon">🍎</div><strong>iPhone / iPad</strong>
+            <small>Safari · Web Clip</small>
+            <p>Deschide site-ul în Safari → apasă Partajare → „Adăugați la ecranul principal” → Adăugați. Se creează pictograma Web Clip.</p>
+            <button type="button" id="iosInstallHelp">Vezi pașii</button>
+          </article>
+          <article class="install-device-card">
+            <div class="install-device-icon">🤖</div><strong>Android</strong>
+            <small>Instalare PWA</small>
+            <p>Deschide site-ul în Chrome → meniul ⋮ → „Instalați aplicația” sau „Adăugați la ecranul principal”.</p>
+            <button type="button" id="androidInstallBtn">Instalează</button>
+          </article>
+          <article class="install-device-card">
+            <div class="install-device-icon">🪟</div><strong>Windows / PC</strong>
+            <small>Chrome / Edge</small>
+            <p>Deschide site-ul în Chrome sau Edge și folosește pictograma Instalează din bara de adrese sau meniul browserului.</p>
+            <button type="button" id="pcInstallBtn">Instalează</button>
+          </article>
+        </div>
+        <div class="install-note"><b>Despre APK:</b> versiunea actuală se instalează pe Android ca PWA. Un fișier APK separat necesită împachetare și semnare Android; nu este inclus în acest ZIP.</div>
         <div class="setting-row">
-          <div>
-            <strong>Notificări</strong>
-            <small>Permite notificările browserului</small>
-          </div>
+          <div><strong>🔔 Notificări</strong><small>Permite notificările browserului</small></div>
           <button id="enableNotifications">Activează</button>
         </div>
+      </section>
 
-        <div class="setting-row">
-          <div>
-            <strong>📲 Instalare aplicație</strong>
-            <small>Instrucțiuni pentru dispozitiv</small>
-          </div>
-          <button id="installHelp">Instrucțiuni</button>
-        </div>
+      <section class="settings-group">
+        <h3>📥 Conținut descărcabil</h3>
+        <p class="install-intro">Aplicația poate păstra fișierele principale în cache pentru acces mai rapid și pentru vizualizarea paginilor deja încărcate când conexiunea lipsește.</p>
+        <div class="setting-row"><div><strong>📦 Pregătește aplicația pentru offline</strong><small>Salvează resursele disponibile pe acest dispozitiv</small></div><button type="button" id="cacheAppBtn">Descarcă</button></div>
+        <small id="cacheAppStatus" class="install-status" aria-live="polite"></small>
       </section>
 
       <!-- JOC FAVORIT -->
@@ -845,6 +864,42 @@ function openSettings() {
 
     URL.revokeObjectURL(a.href);
   };
+
+  // ================= INSTALLARE PE DISPOZITIVE =================
+  const showInstallSteps = (kind) => {
+    const messages = {
+      ios: "iPhone/iPad: deschide aplicația în Safari, apasă Partajare (pătratul cu săgeată), alege «Adăugați la ecranul principal», apoi «Adăugați». Aceasta creează un Web Clip pe ecranul principal.",
+      android: "Android: deschide site-ul în Chrome. Apasă «Instalați aplicația» dacă apare solicitarea sau meniul ⋮ → «Instalați aplicația» / «Adăugați la ecranul principal».",
+      pc: "Windows: deschide site-ul în Chrome sau Edge. Apasă pictograma Instalează din bara de adrese sau intră în meniul browserului → Aplicații → Instalează acest site ca aplicație."
+    };
+    alert(messages[kind]);
+  };
+  document.getElementById("iosInstallHelp")?.addEventListener("click", () => showInstallSteps("ios"));
+  document.getElementById("androidInstallBtn")?.addEventListener("click", async () => {
+    if (window.__fsDeferredInstallPrompt) {
+      window.__fsDeferredInstallPrompt.prompt();
+      await window.__fsDeferredInstallPrompt.userChoice;
+      window.__fsDeferredInstallPrompt = null;
+    } else showInstallSteps("android");
+  });
+  document.getElementById("pcInstallBtn")?.addEventListener("click", async () => {
+    if (window.__fsDeferredInstallPrompt) {
+      window.__fsDeferredInstallPrompt.prompt();
+      await window.__fsDeferredInstallPrompt.userChoice;
+      window.__fsDeferredInstallPrompt = null;
+    } else showInstallSteps("pc");
+  });
+  document.getElementById("cacheAppBtn")?.addEventListener("click", async () => {
+    const status = document.getElementById("cacheAppStatus");
+    try {
+      if (!("serviceWorker" in navigator)) throw new Error("Service Worker indisponibil");
+      const reg = await navigator.serviceWorker.ready;
+      const cache = await caches.open("fs-guide-pro-v8");
+      const files = ["./", "./index.html", "./style.css", "./app.js", "./auth.js", "./admin.js", "./translations.js", "./manifest.json", "./icon.svg"];
+      await Promise.all(files.map(async file => { try { const response = await fetch(file); if (response.ok) await cache.put(file, response); } catch (_) {} }));
+      status.textContent = "Resursele disponibile au fost salvate pe acest dispozitiv. Unele funcții pot necesita internet.";
+    } catch (err) { status.textContent = "Nu s-a putut pregăti conținutul offline. Verifică dacă site-ul este publicat prin HTTPS."; }
+  });
 
   // ================= ABOUT =================
 

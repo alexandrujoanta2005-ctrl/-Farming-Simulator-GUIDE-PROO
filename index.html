@@ -20,6 +20,19 @@
 
 <body>
 
+<!-- ECRAN DE PORNIRE -->
+<div id="appSplash" class="app-splash" role="status" aria-label="Se încarcă aplicația">
+  <div class="splash-sky"></div>
+  <div class="splash-content">
+    <div class="splash-wheat">🌾</div>
+    <div class="splash-logo"><span>Farming</span><span>Simulator</span><b>GUIDE PRO</b></div>
+    <div class="splash-tractor" aria-hidden="true">🚜</div>
+    <div class="splash-loader"><span></span></div>
+    <div class="splash-loading">Se încarcă...</div>
+    <div class="splash-creator">Creator <strong>Alexandru Joantă</strong></div>
+  </div>
+</div>
+
 <!-- HEADER -->
 <header class="top">
 
@@ -51,8 +64,22 @@
       </svg>
     </button>
 
-    <!-- ADMIN PANEL: vizibil doar administratorului -->
-    <button id="fsAdminHeaderOpen" class="admin-header-button" type="button" hidden>🛠 Admin Panel</button>
+    <!-- PROFIL UTILIZATOR -->
+    <div class="profile-menu-wrap">
+      <button id="profileMenuToggle" class="profile-menu-toggle" type="button" aria-label="Deschide contul" aria-expanded="false">
+        <span id="headerProfileAvatar" class="header-profile-avatar">👤</span>
+      </button>
+      <div id="profileDropdown" class="profile-dropdown" hidden>
+        <div class="profile-dropdown-user">
+          <span id="dropdownProfileAvatar" class="dropdown-profile-avatar">👤</span>
+          <span class="profile-dropdown-identity"><b id="dropdownProfileName">Contul meu</b><small id="dropdownProfileEmail">Conectează-te</small></span>
+        </div>
+        <button type="button" data-profile-action="profile">👤 Profilul meu</button>
+        <button type="button" data-profile-action="settings">⚙️ Setări</button>
+        <button type="button" id="profileAdminAction" class="profile-admin-action" hidden>🛠 Panou Administrator</button>
+        <button type="button" id="profileSignOut">🚪 Deconectare</button>
+      </div>
+    </div>
 
   </div>
 </header>
@@ -253,5 +280,19 @@
 <script src="admin.js"></script>
 <script src="messages.js"></script>
 
+<script>
+(() => {
+  const splash = document.getElementById('appSplash');
+  if (!splash) return;
+  const hide = () => {
+    splash.classList.add('splash-hidden');
+    window.setTimeout(() => splash.remove(), 650);
+  };
+  if (document.readyState === 'complete') window.setTimeout(hide, 2300);
+  else window.addEventListener('load', () => window.setTimeout(hide, 2300), { once: true });
+  // Fallback pentru conexiuni lente: nu blochează aplicația la nesfârșit.
+  window.setTimeout(hide, 6500);
+})();
+</script>
 </body>
 </html>
