@@ -453,6 +453,7 @@ function openSettings() {
             <button type="button" id="pcInstallBtn">Instalează</button>
           </article>
         </div>
+        <small id="installDeviceStatus" class="install-status" aria-live="polite">Alege dispozitivul pentru instrucțiuni sau instalare.</small>
         <div class="install-note"><b>Despre APK:</b> versiunea actuală se instalează pe Android ca PWA. Un fișier APK separat necesită împachetare și semnare Android; nu este inclus în acest ZIP.</div>
         <div class="setting-row">
           <div><strong>🔔 Notificări</strong><small>Permite notificările browserului</small></div>
@@ -830,7 +831,8 @@ function openSettings() {
 
   // ================= INSTALARE =================
 
-  document.getElementById("installHelp").onclick = () => {
+  const legacyInstallHelp = document.getElementById("installHelp");
+  if (legacyInstallHelp) legacyInstallHelp.onclick = () => {
     alert(
       /iPhone|iPad/i.test(navigator.userAgent)
         ? "Safari: Partajare → Add to Home Screen."
@@ -866,43 +868,56 @@ function openSettings() {
   };
 
   // ================= INSTALLARE PE DISPOZITIVE =================
+  const installStatus = document.getElementById("installDeviceStatus");
   const showInstallSteps = (kind) => {
     const messages = {
-      ios: "iPhone/iPad: deschide aplicația în Safari, apasă Partajare (pătratul cu săgeată), alege «Adăugați la ecranul principal», apoi «Adăugați». Aceasta creează un Web Clip pe ecranul principal.",
-      android: "Android: deschide site-ul în Chrome. Apasă «Instalați aplicația» dacă apare solicitarea sau meniul ⋮ → «Instalați aplicația» / «Adăugați la ecranul principal».",
-      pc: "Windows: deschide site-ul în Chrome sau Edge. Apasă pictograma Instalează din bara de adrese sau intră în meniul browserului → Aplicații → Instalează acest site ca aplicație."
+      ios: "iPhone/iPad: folosește Safari → Partajare → Adăugați la ecranul principal. Pentru profilul Web Clip, permite descărcarea, apoi Configurări → Profil descărcat → Instalează.",
+      android: "Android: deschide site-ul în Chrome, apoi meniul ⋮ → Instalați aplicația sau Adăugați la ecranul principal. Dacă butonul de instalare nu apare, verifică să fii în Chrome și să ai conexiune HTTPS.",
+      pc: "Windows / PC: deschide site-ul în Chrome sau Edge, apoi pictograma Instalează din bara de adrese sau meniul browserului → Aplicații → Instalează acest site ca aplicație."
     };
-    alert(messages[kind]);
+    if (installStatus) installStatus.textContent = messages[kind] || "Urmează instrucțiunile browserului pentru instalare.";
   };
+
   document.getElementById("iosInstallHelp")?.addEventListener("click", (event) => {
     event.preventDefault();
     const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    const status = document.getElementById("cacheAppStatus");
     if (!isAppleMobile) {
-      if (status) status.textContent = "Pentru iPhone, deschide acest site în Safari. Pe iPhone, Web Clip se adaugă din Safari → Partajare → Adăugați la ecranul principal.";
+      showInstallSteps("ios");
       return;
     }
-    // Folosește calea exactă din folderul GitHub Pages al aplicației.
-    // Nu folosim atributul download: Safari iOS trebuie să gestioneze profilul .mobileconfig.
-    const profileUrl = "https://alexandrujoanta2005-ctrl.github.io/-Farming-Simulator-GUIDE-PROO/Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig";
-    if (status) status.textContent = "Se deschide profilul. Dacă iPhone nu afișează «Profil descărcat», folosește Safari → Partajare → Adăugați la ecranul principal pentru instalarea iconiței aplicației.";
-    window.location.assign(profileUrl);
+    const profileUrl = new URL("Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig", document.baseURI).href;
+    if (installStatus) installStatus.textContent = "Se deschide profilul Web Clip. După ce Safari confirmă descărcarea, mergi la Configurări → Profil descărcat → Instalează.";
+    // Navigarea directă permite iOS/Safari să recunoască tipul .mobileconfig.
+    window.location.href = profileUrl;
   });
-  document.getElementById("androidInstallBtn")?.addEventListener("click", async () => {
-    if (window.__fsDeferredInstallPrompt) {
-      window.__fsDeferredInstallPrompt.prompt();
-      await window.__fsDeferredInstallPrompt.userChoice;
+
+  document.getElementById("androidInstallBtn")?.addEventListener("click", async (event) => {
+    event.preventDefault();
+    const promptEvent = window.__fsDeferredInstallPrompt;
+    if (promptEvent) {
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (installStatus) installStatus.textContent = choice?.outcome === "accepted" ? "Aplicația a fost instalată pe dispozitiv." : "Instalarea a fost anulată. O poți relua din meniul Chrome → Instalați aplicația.";
+      } catch (_) { showInstallSteps("android"); }
       window.__fsDeferredInstallPrompt = null;
     } else showInstallSteps("android");
   });
-  document.getElementById("pcInstallBtn")?.addEventListener("click", async () => {
-    if (window.__fsDeferredInstallPrompt) {
-      window.__fsDeferredInstallPrompt.prompt();
-      await window.__fsDeferredInstallPrompt.userChoice;
+
+  document.getElementById("pcInstallBtn")?.addEventListener("click", async (event) => {
+    event.preventDefault();
+    const promptEvent = window.__fsDeferredInstallPrompt;
+    if (promptEvent) {
+      try {
+        await promptEvent.prompt();
+        const choice = await promptEvent.userChoice;
+        if (installStatus) installStatus.textContent = choice?.outcome === "accepted" ? "Aplicația a fost instalată pe PC." : "Instalarea a fost anulată. O poți relua din meniul browserului.";
+      } catch (_) { showInstallSteps("pc"); }
       window.__fsDeferredInstallPrompt = null;
     } else showInstallSteps("pc");
   });
+
   document.getElementById("cacheAppBtn")?.addEventListener("click", async () => {
     const status = document.getElementById("cacheAppStatus");
     try {
