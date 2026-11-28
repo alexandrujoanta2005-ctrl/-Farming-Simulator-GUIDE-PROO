@@ -221,8 +221,7 @@ const defaults = {
   vibration: false,
   largeText: false,
   favoriteGame: "25",
-  platform: "PC",
-  wallpaper: ""
+  platform: "PC"
 };
 
 function getPrefs() {
@@ -258,8 +257,6 @@ function applyPrefs(p = getPrefs()) {
     "large-text",
     !!p.largeText
   );
-  document.body.style.setProperty("--user-wallpaper", p.wallpaper ? `url("${p.wallpaper}")` : "none");
-  document.body.classList.toggle("has-wallpaper", !!p.wallpaper);
 }
 
 function savePrefs(p) {
@@ -299,12 +296,6 @@ function openSettings() {
   });
 
   const p = getPrefs();
-  const wallpapers = [
-    "photo-1500382017468-9049fed747ef", "photo-1592982537447-7440770cbfc9", "photo-1500937386664-56d1dfef3854", "photo-1472396961693-142e6e269027", "photo-1500382017468-9049fed747ef", "photo-1500382017468-9049fed747ef", "photo-1518837695005-2083093ee35b", "photo-1470252649378-9c29740c9fa8", "photo-1500530855697-b586d89ba3ee", "photo-1500382017468-9049fed747ef",
-    "photo-1470770841072-f978cf4d019e", "photo-1500534623283-312aade485b7", "photo-1470071459604-3b5ec3a7fe05", "photo-1464822759023-fed622ff2c3b", "photo-1441974231531-c6227db76b6e", "photo-1473448912268-2022ce9509d8", "photo-1501785888041-af3ef285b470", "photo-1511497584788-876760111969", "photo-1433086966358-54859d0ed716", "photo-1448375240586-882707db888b",
-    "photo-1464226184884-fa280b87c399", "photo-1500382017468-9049fed747ef", "photo-1500382017468-9049fed747ef", "photo-1500937386664-56d1dfef3854", "photo-1464226184884-fa280b87c399", "photo-1500382017468-9049fed747ef", "photo-1472396961693-142e6e269027", "photo-1500530855697-b586d89ba3ee", "photo-1470252649378-9c29740c9fa8", "photo-1592982537447-7440770cbfc9"
-  ];
-  const wallpaperUrl = id => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=75`;
 
   page.innerHTML = `
     <div class="settings-page">
@@ -412,14 +403,6 @@ function openSettings() {
         `).join("")}
       </section>
 
-      <!-- GALERIE FUNDALURI -->
-      <section class="settings-group">
-        <h3>🖼️ Galerie fundaluri (30)</h3>
-        <p class="gallery-help">Alege un fundal pentru aplicație. Se salvează automat pe acest dispozitiv.</p>
-        <div class="wallpaper-grid" id="wallpaperGallery"></div>
-        <button type="button" class="settings-action" id="resetWallpaper">↩️ Fundal implicit</button>
-      </section>
-
       <!-- NOTIFICARI -->
 
       <section class="settings-group">
@@ -515,31 +498,6 @@ function openSettings() {
 
     </div>
   `;
-
-  // Galerie de 30 fundaluri
-  const wallpaperGallery = document.getElementById("wallpaperGallery");
-  wallpapers.forEach((id, index) => {
-    const url = wallpaperUrl(id);
-    const tile = document.createElement("button");
-    tile.type = "button";
-    tile.className = "wallpaper-tile" + (p.wallpaper === url ? " selected" : "");
-    tile.style.backgroundImage = `url("${url}")`;
-    tile.setAttribute("aria-label", `Fundal ${index + 1}`);
-    tile.title = `Fundal ${index + 1}`;
-    tile.innerHTML = `<span>${index + 1}</span>`;
-    tile.onclick = () => {
-      const next = { ...getPrefs(), wallpaper: url };
-      savePrefs(next);
-      wallpaperGallery.querySelectorAll(".wallpaper-tile").forEach(x => x.classList.remove("selected"));
-      tile.classList.add("selected");
-    };
-    wallpaperGallery.appendChild(tile);
-  });
-  document.getElementById("resetWallpaper").onclick = () => {
-    const next = { ...getPrefs(), wallpaper: "" };
-    savePrefs(next);
-    wallpaperGallery.querySelectorAll(".wallpaper-tile").forEach(x => x.classList.remove("selected"));
-  };
 
   // ================= INCARCARE SETARI =================
 
@@ -951,27 +909,52 @@ renderApp();
       <label>Categorie<select name="category" style="width:100%;padding:10px"><option value="machines">Utilaje</option><option value="crops">Culturi</option><option value="animals">Animale</option><option value="guides">Ghiduri</option><option value="fs25">FS25</option><option value="info">Info</option><option value="general">General</option></select></label>
       <label>Titlu<input name="title" required maxlength="180" style="width:100%;padding:10px" value="${cmsEsc(row.title||"")}"></label>
       <label>Descriere / conținut<textarea name="body" rows="6" style="width:100%;padding:10px">${cmsEsc(row.body||row.content||"")}</textarea></label>
+      <label>Link către sursă / pagina utilajului<input name="source_url" type="url" style="width:100%;padding:10px" placeholder="https://..." value="${cmsEsc(row.source_url||"")}"></label>
+      <button type="button" id="fsCmsFetch" style="padding:10px;background:#243d20;color:#a4f31c;border:1px solid #4b8d35;border-radius:8px">✨ Preia automat titlul, descrierea și imaginea din link</button>
       <label>URL imagine<input name="image_url" style="width:100%;padding:10px" placeholder="https://..." value="${cmsEsc(row.image_url||"")}"></label>
-      <label>Încarcă imagine<input type="file" name="image" accept="image/*"></label>
+      <label>Încarcă imagine din telefon/PC<input type="file" name="image" accept="image/*"></label>
+      <fieldset style="border:1px solid #456b34;border-radius:10px;padding:10px;display:grid;gap:8px"><legend>🚜 Date utilaj (opțional)</legend>
+      <label>Marcă<input name="machine_brand" value="${cmsEsc(row.machine_brand||"")}" placeholder="John Deere"></label>
+      <label>Model<input name="machine_model" value="${cmsEsc(row.machine_model||"")}" placeholder="8R 410"></label>
+      <label>Putere (CP)<input name="horsepower" type="number" min="0" value="${cmsEsc(row.horsepower||"")}" placeholder="410"></label>
+      <label>Viteză maximă (km/h)<input name="machine_speed" type="number" min="0" value="${cmsEsc(row.machine_speed||"")}" placeholder="50"></label>
+      <label>Preț<input name="machine_price" value="${cmsEsc(row.machine_price||"")}" placeholder="450.000 €"></label>
+      </fieldset>
       <small id="fsCmsStatus"></small><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="submit" style="padding:12px;background:#a4f31c;color:#071008;font-weight:bold">💾 Salvează</button>${row.id?'<button type="button" id="fsCmsDelete" style="padding:12px;background:#a33;color:white">🗑 Șterge</button>':''}<button type="button" id="fsCmsClose" style="padding:12px">Închide</button></div></form>`;
     document.body.append(modal); const form=modal.querySelector("form"); form.elements.category.value=row.category||cmsCategory;
     modal.querySelector("#fsCmsClose").onclick=()=>modal.remove();
+    modal.querySelector("#fsCmsFetch").onclick=async()=>{
+      const url=form.elements.source_url.value.trim(),status=modal.querySelector("#fsCmsStatus");
+      if(!/^https?:\/\//i.test(url)){status.textContent="Introdu un link valid (https://).";return;}
+      status.textContent="Se încearcă preluarea informațiilor...";
+      try{
+        const response=await fetch(`https://api.microlink.io/?url=${encodeURIComponent(url)}&screenshot=false`);
+        const json=await response.json();const d=json.data||{};
+        if(d.title&&!form.elements.title.value)form.elements.title.value=d.title;
+        if(d.description&&!form.elements.body.value)form.elements.body.value=d.description;
+        if(d.image?.url&&!form.elements.image_url.value)form.elements.image_url.value=d.image.url;
+        status.textContent="Datele publice au fost preluate unde au fost disponibile. Verifică puterea (CP) și specificațiile înainte de salvare.";
+      }catch(err){status.textContent="Nu am putut citi pagina automat (poate blochează accesul). Completează datele manual.";}
+    };
     modal.querySelector("#fsCmsDelete")?.addEventListener("click",async()=>{if(!confirm("Ștergi acest articol?"))return;const {error}=await window.fsSupabase.from(CMS_TABLE).delete().eq("id",row.id);if(error)alert(error.message);else{modal.remove();await cmsRefresh();}});
     form.onsubmit=async e=>{e.preventDefault();const status=modal.querySelector("#fsCmsStatus");status.textContent="Se salvează...";const sb=window.fsSupabase;if(!sb){status.textContent="Supabase nu este configurat.";return;}
       let image_url=form.elements.image_url.value.trim();const file=form.elements.image.files[0];
       if(file){const ext=(file.name.split(".").pop()||"jpg").toLowerCase();const path=`cms/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;const up=await sb.storage.from("fs-admin-images").upload(path,file,{upsert:true});if(up.error){status.textContent="Upload: "+up.error.message;return;}image_url=sb.storage.from("fs-admin-images").getPublicUrl(path).data.publicUrl;}
-      const title=form.elements.title.value.trim(),category=form.elements.category.value;const payload={category,slug:row.slug||cmsSlug(title),title,body:form.elements.body.value.trim(),image_url,updated_at:new Date().toISOString()};
+      const title=form.elements.title.value.trim(),category=form.elements.category.value;const payload={category,slug:row.slug||cmsSlug(title),title,body:form.elements.body.value.trim(),image_url,source_url:form.elements.source_url.value.trim()||null,machine_brand:form.elements.machine_brand.value.trim()||null,machine_model:form.elements.machine_model.value.trim()||null,horsepower:form.elements.horsepower.value?Number(form.elements.horsepower.value):null,machine_speed:form.elements.machine_speed.value?Number(form.elements.machine_speed.value):null,machine_price:form.elements.machine_price.value.trim()||null,updated_at:new Date().toISOString()};
       let q=row.id?sb.from(CMS_TABLE).update(payload).eq("id",row.id):sb.from(CMS_TABLE).upsert(payload,{onConflict:"slug"});const result=await q;if(result.error){status.textContent=result.error.message;return;}modal.remove();await cmsRefresh();
     };
   }
   async function cmsRefresh(){await cmsLoad();if(previousPage&&previousPage!=="home"&&previousPage!=="settings")go(previousPage);else cmsAddAdminButton();}
   function cmsAddAdminButton(){if(!cmsIsAdmin())return;const home=document.querySelector("#home");if(!home||document.getElementById("fsCmsAddHome"))return;const b=document.createElement("button");b.id="fsCmsAddHome";b.textContent="＋ Adaugă conținut (ADMIN)";b.className="cta";b.style.cssText="margin:12px;padding:12px;background:#a4f31c;color:#071008";b.onclick=()=>cmsModal({category:"general"});home.prepend(b);}
-  function cmsDecoratePage(id){const page=document.querySelector("#page");if(!page)return;const cat=cmsCategoryForPage(id);const list=page.querySelector(".itemlist");if(!list)return;
+  function cmsDecoratePage(id){const page=document.querySelector("#page");if(!page)return;const cat=cmsCategoryForPage(id);const list=page.querySelector(".itemlist");
+    // Creion de editare pe toate cardurile vizibile pentru administrator.
+    if(cmsIsAdmin())page.querySelectorAll("article,.card,.machine-card").forEach(card=>{if(card.querySelector(":scope > .fs-cms-pencil"))return;const titleEl=card.querySelector("b,strong,h2,h3");if(!titleEl)return;const title=titleEl.textContent.trim();const b=document.createElement("button");b.className="fs-cms-pencil";b.type="button";b.textContent="✏️";b.title="Editează acest element";b.style.cssText="float:right;padding:7px 10px;background:#243d20;color:#a4f31c;border:1px solid #4b8d35;border-radius:9px;cursor:pointer";b.onclick=e=>{e.preventDefault();e.stopPropagation();const saved=cmsRows.find(r=>r.category===cat&&(r.slug===cmsSlug(title)||r.title===title));cmsModal(saved||{category:cat,title,body:card.querySelector("p")?.textContent||""});};card.append(b);});
+    if(!list)return;
     // Override articole salvate după slug/titlu și atașează butoane admin.
-    list.querySelectorAll("article").forEach((art,i)=>{const titleEl=art.querySelector("b,strong,h3");if(!titleEl)return;const title=titleEl.textContent.trim();const slug=cmsSlug(title);const saved=cmsRows.find(r=>r.category===cat&&(r.slug===slug||r.title===title));if(saved){titleEl.textContent=saved.title;const p=art.querySelector("p");if(p)p.textContent=saved.body||"";if(saved.image_url){const img=document.createElement("img");img.src=saved.image_url;img.alt=saved.title;img.style.cssText="width:100%;max-height:190px;object-fit:cover;border-radius:10px";art.prepend(img);}art.dataset.cmsId=saved.id;}
+    list.querySelectorAll("article").forEach((art,i)=>{const titleEl=art.querySelector("b,strong,h3");if(!titleEl)return;const title=titleEl.textContent.trim();const slug=cmsSlug(title);const saved=cmsRows.find(r=>r.category===cat&&(r.slug===slug||r.title===title));if(saved){titleEl.textContent=saved.title;const p=art.querySelector("p");if(p)p.textContent=saved.body||"";if(saved.image_url){const img=document.createElement("img");img.src=saved.image_url;img.alt=saved.title;img.style.cssText="width:100%;max-height:190px;object-fit:cover;border-radius:10px";art.prepend(img);}if(saved.horsepower||saved.machine_brand||saved.machine_model){const specs=document.createElement("p");specs.textContent=[saved.machine_brand,saved.machine_model,saved.horsepower?`${saved.horsepower} CP`:"",saved.machine_speed?`${saved.machine_speed} km/h`:"",saved.machine_price].filter(Boolean).join(" · ");art.append(specs);}art.dataset.cmsId=saved.id;}
       if(cmsIsAdmin()){const edit=document.createElement("button");edit.type="button";edit.textContent="✏️ Editează";edit.style.cssText="margin-top:8px;padding:8px;background:#243d20;color:#a4f31c;border:1px solid #4b8d35;border-radius:8px";edit.onclick=e=>{e.stopPropagation();cmsModal(saved||{category:cat,title,body:art.querySelector("p")?.textContent||"",slug});};art.append(edit);}
     });
-    cmsRows.filter(r=>r.category===cat&&!list.querySelector(`[data-cms-id="${r.id}"]`)).forEach(r=>{const art=document.createElement("article");art.dataset.cmsId=r.id;art.innerHTML=`${r.image_url?`<img src="${cmsEsc(r.image_url)}" alt="" style="width:100%;max-height:190px;object-fit:cover;border-radius:10px">`:""}<b>${cmsEsc(r.title)}</b><p>${cmsEsc(r.body||"")}</p>`;if(cmsIsAdmin()){const e=document.createElement("button");e.textContent="✏️ Editează";e.onclick=()=>cmsModal(r);art.append(e);}list.append(art);});
+    cmsRows.filter(r=>r.category===cat&&!list.querySelector(`[data-cms-id="${r.id}"]`)).forEach(r=>{const art=document.createElement("article");art.dataset.cmsId=r.id;art.innerHTML=`${r.image_url?`<img src="${cmsEsc(r.image_url)}" alt="" style="width:100%;max-height:190px;object-fit:cover;border-radius:10px">`:""}<b>${cmsEsc(r.title)}</b><p>${cmsEsc(r.body||"")}</p>${r.horsepower?`<p><b>${cmsEsc(r.horsepower)} CP</b></p>`:""}${r.source_url?`<a href="${cmsEsc(r.source_url)}" target="_blank" rel="noopener">Sursă / detalii</a>`:""}`;if(cmsIsAdmin()){const e=document.createElement("button");e.textContent="✏️ Editează";e.onclick=()=>cmsModal(r);art.append(e);}list.append(art);});
     if(cmsIsAdmin()){const add=document.createElement("button");add.className="cta";add.textContent="＋ Adaugă articol";add.style="margin:12px 0;padding:12px;background:#a4f31c;color:#071008";add.onclick=()=>cmsModal({category:cat});list.append(add);}
   }
   // Integrare cu navigarea existentă fără să înlocuiască funcțiile originale.

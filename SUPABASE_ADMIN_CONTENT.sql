@@ -169,3 +169,12 @@ to anon, authenticated
 using (
   bucket_id = 'fs-admin-images'
 );
+
+
+-- Câmpuri suplimentare pentru editorul de utilaje și surse externe
+alter table public.fs_public_content add column if not exists source_url text;
+alter table public.fs_public_content add column if not exists machine_brand text;
+alter table public.fs_public_content add column if not exists machine_model text;
+alter table public.fs_public_content add column if not exists horsepower integer;
+alter table public.fs_public_content add column if not exists machine_speed numeric;
+alter table public.fs_public_content add column if not exists machine_price text;
