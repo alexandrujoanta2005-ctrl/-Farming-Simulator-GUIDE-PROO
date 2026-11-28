@@ -514,6 +514,16 @@ function openSettings() {
           <button id="exportPrefs">Export</button>
         </div>
 
+        <div class="setting-row" style="align-items:flex-start;flex-direction:column;gap:10px">
+          <div>
+            <strong>📦 Importă conținut din altă aplicație</strong>
+            <small>Alege un backup ZIP sau JSON. Utilajele, ghidurile, imaginile și datele vor fi păstrate separat, fără să șteargă conținutul existent.</small>
+          </div>
+          <input id="fsImportFile" type="file" accept=".zip,.json,application/zip,application/json" style="width:100%;max-width:100%">
+          <button type="button" id="fsImportStart">📥 IMPORTĂ BACKUP</button>
+          <small id="fsImportStatus" role="status" aria-live="polite">Acceptă arhive ZIP cu fișier JSON de date sau exporturi JSON.</small>
+        </div>
+
         <div class="setting-row">
           <div>
             <strong>Resetare</strong>
@@ -865,6 +875,93 @@ function openSettings() {
     a.click();
 
     URL.revokeObjectURL(a.href);
+  };
+
+  // ================= IMPORT BACKUP DIN ALTA APLICATIE =================
+  const importButton = document.getElementById("fsImportStart");
+  if (importButton) importButton.onclick = async () => {
+    const picker = document.getElementById("fsImportFile");
+    const status = document.getElementById("fsImportStatus");
+    const file = picker?.files?.[0];
+    if (!file) { status.textContent = "Alege mai întâi fișierul ZIP sau JSON."; return; }
+    if (file.size > 250 * 1024 * 1024) { status.textContent = "Fișierul depășește limita de 250 MB."; return; }
+    importButton.disabled = true;
+    status.textContent = "Se verifică backupul...";
+    try {
+      let payload = null;
+      const assets = [];
+      const isZip = /\.zip$/i.test(file.name) || file.type === "application/zip";
+      if (isZip) {
+        if (!window.JSZip) {
+          await new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+            script.onload = resolve;
+            script.onerror = () => reject(new Error("Nu s-a putut încărca modulul pentru arhive ZIP. Verifică internetul și încearcă din nou."));
+            document.head.appendChild(script);
+          });
+        }
+        const zip = await JSZip.loadAsync(file, { checkCRC32: true });
+        const entries = Object.values(zip.files).filter(entry => !entry.dir);
+        if (!entries.length) throw new Error("Arhiva ZIP este goală.");
+        const jsonEntries = entries.filter(entry => /\.json$/i.test(entry.name));
+        const preferred = jsonEntries.sort((a,b) => {
+          const score = name => /(^|\/)(export|backup|data|content|manifest)\.json$/i.test(name) ? 0 : 1;
+          return score(a.name) - score(b.name);
+        });
+        for (const entry of preferred) {
+          try {
+            const text = await entry.async("text");
+            const parsed = JSON.parse(text);
+            if (parsed && typeof parsed === "object") { payload = parsed; break; }
+          } catch (_) {}
+        }
+        if (!payload) throw new Error("Nu am găsit în ZIP un fișier JSON valid cu datele exportate. Cere celeilalte aplicații să includă export.json sau data.json.");
+        for (const entry of entries) {
+          if (/\.(png|jpe?g|webp|gif|svg|mp4|webm|pdf)$/i.test(entry.name)) {
+            const blob = await entry.async("blob");
+            assets.push({ name: entry.name, blob, type: blob.type || "application/octet-stream", size: blob.size });
+          }
+        }
+      } else {
+        payload = JSON.parse(await file.text());
+        if (!payload || typeof payload !== "object") throw new Error("Fișierul JSON nu conține un obiect sau o listă validă.");
+      }
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open("fs-guide-pro-imports", 1);
+        request.onupgradeneeded = () => {
+          const d = request.result;
+          if (!d.objectStoreNames.contains("packages")) d.createObjectStore("packages", { keyPath: "id" });
+          if (!d.objectStoreNames.contains("assets")) d.createObjectStore("assets", { keyPath: "id" });
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("Nu s-a putut deschide spațiul local de stocare."));
+      });
+      const packageId = "import-" + Date.now();
+      const packageRecord = { id: packageId, name: file.name, importedAt: new Date().toISOString(), payload, assetCount: assets.length, sourceSize: file.size };
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(["packages", "assets"], "readwrite");
+        tx.objectStore("packages").put(packageRecord);
+        assets.forEach((asset, index) => tx.objectStore("assets").put({ id: `${packageId}:${index}`, packageId, ...asset }));
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Salvarea backupului a eșuat."));
+        tx.onabort = () => reject(tx.error || new Error("Salvarea backupului a fost anulată."));
+      });
+      db.close();
+      const countItems = value => {
+        if (Array.isArray(value)) return value.length;
+        if (value && typeof value === "object") return Object.values(value).reduce((sum, item) => sum + (Array.isArray(item) ? item.length : 0), 0);
+        return 0;
+      };
+      const itemCount = countItems(payload);
+      status.textContent = `Import reușit: backupul „${file.name}” a fost salvat în aplicație. ${assets.length} fișiere media incluse${itemCount ? ` · ${itemCount} elemente în liste` : ""}. Conținutul original al aplicației a fost păstrat.`;
+      alert("Backup importat și salvat în aplicație. Datele existente nu au fost șterse.");
+    } catch (error) {
+      console.error("Import backup:", error);
+      status.textContent = "Import nereușit: " + (error?.message || "fișier invalid");
+    } finally {
+      importButton.disabled = false;
+    }
   };
 
   // ================= INSTALLARE PE DISPOZITIVE =================

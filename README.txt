@@ -22,3 +22,12 @@ Notă: Web Clip nu este VPN și nu adaugă o conexiune VPN. Profilul este nesemn
 
 WEB CLIP IPHONE
 Publicați fișierul Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig în aceeași rădăcină cu index.html. Butonul din Setări folosește automat adresa relativă a site-ului. Pe iPhone, după descărcare: Configurări > Profil descărcat > Instalează. Alternativ, în Safari: Partajare > Adăugați la ecranul principal.
+
+IMPORT BACKUP DIN ALTA APLICATIE
+- Deschide Setari > Date si aplicatie.
+- Selecteaza arhiva ZIP sau fisierul JSON exportat de cealalta aplicatie.
+- Apasa IMPORTA BACKUP.
+- Arhiva trebuie sa contina cel putin un fisier JSON valid (ideal export.json sau data.json).
+- Imaginile si fisierele media din ZIP sunt pastrate local in IndexedDB, impreuna cu datele JSON.
+- Importul nu sterge setarile sau continutul deja existent.
+- Pentru afisarea automata in catalog, exportul sursa trebuie sa includa date structurate pe categorii (machines, crops, animals, guides etc.); backupul original este pastrat integral.
