@@ -1,0 +1,9 @@
+Export FS GUIDE PRO (2026-11-28T18:02:17.236Z)
+
+data.json  - toate datele (format fs-guide-pro-export v1); câmpul "images" leagă fiecare URL original de fișierul din images/
+images/    - toate imaginile
+raport.json - ce nu a putut fi inclus
+
+Categorii: 37
+Ghiduri/utilaje: 1446
+Imagini: 1070 (lipsă: 1)
