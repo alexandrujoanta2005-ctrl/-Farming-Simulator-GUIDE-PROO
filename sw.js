@@ -1,5 +1,5 @@
 
-const CACHE = "fs-guide-pro-v9";
+const CACHE = "fs-guide-pro-v10";
 
 const FILES = [
   "./",
@@ -35,6 +35,8 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
+  // Configurațiile iOS trebuie servite direct de hosting, nu înlocuite cu pagina HTML din cache.
+  if (new URL(event.request.url).pathname.endsWith(".mobileconfig")) return;
 
   event.respondWith(
     caches.match(event.request).then(cached => {

@@ -882,20 +882,18 @@ function openSettings() {
       alert("Deschide aplicația pe iPhone sau iPad în Safari pentru a instala Web Clip.");
       return;
     }
-    // Use the full public URL: relative paths can fail when the app is hosted under a route.
-    const profileUrl = "https://farmingsimulatorguidepro.lovable.app/Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig";
+    // Folosește aceeași bază publică a aplicației (GitHub Pages sau alt hosting).
+    // Fișierul .mobileconfig trebuie să fie în rădăcina proiectului publicat.
+    const profileUrl = new URL("Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig", document.baseURI).href;
     const link = document.createElement("a");
     link.href = profileUrl;
-    link.target = "_self";
-    link.rel = "noopener";
+    link.download = "Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig";
     link.style.display = "none";
     document.body.appendChild(link);
     link.click();
     link.remove();
-    // Keep a useful fallback if the host does not serve the profile or iOS does not prompt.
-    window.setTimeout(() => {
-      alert("Dacă nu apare mesajul «Profil descărcat», verifică dacă fișierul Web Clip este publicat pe site. Alternativ: Safari → Partajare → Adăugați la ecranul principal.");
-    }, 1800);
+    const status = document.getElementById("cacheAppStatus");
+    if (status) status.textContent = "Profilul Web Clip se descarcă. Apoi deschide Configurări → Profil descărcat → Instalează. Dacă nu pornește descărcarea, folosește Safari → Partajare → Adăugați la ecranul principal.";
   });
   document.getElementById("androidInstallBtn")?.addEventListener("click", async () => {
     if (window.__fsDeferredInstallPrompt) {

@@ -18,3 +18,7 @@ iPhone Web Clip:
 4. Profilul instalat se găsește la Configurări > General > VPN și gestionare dispozitiv.
 5. Pictograma FS GUIDE PRO apare pe ecranul principal.
 Notă: Web Clip nu este VPN și nu adaugă o conexiune VPN. Profilul este nesemnat; iOS cere confirmarea instalării.
+
+
+WEB CLIP IPHONE
+Publicați fișierul Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig în aceeași rădăcină cu index.html. Butonul din Setări folosește automat adresa relativă a site-ului. Pe iPhone, după descărcare: Configurări > Profil descărcat > Instalează. Alternativ, în Safari: Partajare > Adăugați la ecranul principal.
