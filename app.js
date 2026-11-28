@@ -874,13 +874,28 @@ function openSettings() {
     };
     alert(messages[kind]);
   };
-  document.getElementById("iosInstallHelp")?.addEventListener("click", () => {
-    if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-      alert("Deschide această pagină pe iPhone sau iPad în Safari pentru a instala Web Clip.");
+  document.getElementById("iosInstallHelp")?.addEventListener("click", (event) => {
+    event.preventDefault();
+    const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (!isAppleMobile) {
+      alert("Deschide aplicația pe iPhone sau iPad în Safari pentru a instala Web Clip.");
       return;
     }
-    // iOS recognizes .mobileconfig and offers the native Profile Download flow.
-    window.location.href = "./Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig";
+    // Use the full public URL: relative paths can fail when the app is hosted under a route.
+    const profileUrl = "https://farmingsimulatorguidepro.lovable.app/Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig";
+    const link = document.createElement("a");
+    link.href = profileUrl;
+    link.target = "_self";
+    link.rel = "noopener";
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    // Keep a useful fallback if the host does not serve the profile or iOS does not prompt.
+    window.setTimeout(() => {
+      alert("Dacă nu apare mesajul «Profil descărcat», verifică dacă fișierul Web Clip este publicat pe site. Alternativ: Safari → Partajare → Adăugați la ecranul principal.");
+    }, 1800);
   });
   document.getElementById("androidInstallBtn")?.addEventListener("click", async () => {
     if (window.__fsDeferredInstallPrompt) {
