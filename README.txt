@@ -9,3 +9,12 @@ ICON PWA
 - manifest.json le declara pentru instalarea PWA.
 - index.html le foloseste si ca iconita Safari/iOS.
 - Dupa publicare pe HTTPS, sterge/actualizeaza versiunea instalata anterior daca iconita veche ramane in cache.
+
+
+iPhone Web Clip:
+1. Publică fișierul Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig pe un URL HTTPS accesibil public (de preferat în rădăcina site-ului).
+2. Deschide acel link în Safari pe iPhone și acceptă descărcarea profilului.
+3. Mergi la Configurări > Profil descărcat și apasă Instalează.
+4. Profilul instalat se găsește la Configurări > General > VPN și gestionare dispozitiv.
+5. Pictograma FS GUIDE PRO apare pe ecranul principal.
+Notă: Web Clip nu este VPN și nu adaugă o conexiune VPN. Profilul este nesemnat; iOS cere confirmarea instalării.
