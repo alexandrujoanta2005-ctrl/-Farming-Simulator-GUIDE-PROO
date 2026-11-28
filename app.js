@@ -437,8 +437,8 @@ function openSettings() {
           <article class="install-device-card">
             <div class="install-device-icon">🍎</div><strong>iPhone / iPad</strong>
             <small>Safari · Web Clip</small>
-            <p>Deschide site-ul în Safari → apasă Partajare → „Adăugați la ecranul principal” → Adăugați. Se creează pictograma Web Clip.</p>
-            <button type="button" id="iosInstallHelp">Vezi pașii</button>
+            <p>Descarcă profilul Web Clip direct de aici. După descărcare, iPhone îți va arăta „Profil descărcat”; îl instalezi din Configurări → General → VPN și gestionare dispozitiv.</p>
+            <button type="button" id="iosInstallHelp">📥 Descarcă Web Clip pentru iPhone</button>
           </article>
           <article class="install-device-card">
             <div class="install-device-icon">🤖</div><strong>Android</strong>
@@ -874,7 +874,14 @@ function openSettings() {
     };
     alert(messages[kind]);
   };
-  document.getElementById("iosInstallHelp")?.addEventListener("click", () => showInstallSteps("ios"));
+  document.getElementById("iosInstallHelp")?.addEventListener("click", () => {
+    if (!/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      alert("Deschide această pagină pe iPhone sau iPad în Safari pentru a instala Web Clip.");
+      return;
+    }
+    // iOS recognizes .mobileconfig and offers the native Profile Download flow.
+    window.location.href = "./Farming-Simulator-GUIDE-PRO-WebClip.mobileconfig";
+  });
   document.getElementById("androidInstallBtn")?.addEventListener("click", async () => {
     if (window.__fsDeferredInstallPrompt) {
       window.__fsDeferredInstallPrompt.prompt();
